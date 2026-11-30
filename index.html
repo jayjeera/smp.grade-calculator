@@ -1,0 +1,679 @@
+<link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600&display=swap" rel="stylesheet">
+
+<style>
+  .gpa-widget-wrapper {
+    font-family: 'Prompt', sans-serif;
+    max-width: 900px;
+    margin: 20px auto;
+    background-color: #ffffff;
+    border: 2px solid #3498db;
+    border-radius: 12px;
+    overflow: hidden;
+    color: #000000;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+  }
+  .gpa-tabs { display: flex; background-color: #f1c40f; }
+  .gpa-tab-btn {
+    flex: 1; padding: 14px 8px; border: none; background: none;
+    font-family: 'Prompt', sans-serif; font-weight: 600; font-size: 15px; color: #000000;
+    cursor: pointer; transition: background 0.3s, color 0.3s; text-align: center;
+    display: flex; align-items: center; justify-content: center; line-height: 1.3;
+  }
+  .gpa-tab-btn:hover { background-color: #f39c12; }
+  .gpa-tab-btn.active { background-color: #3498db; color: #ffffff; }
+  .gpa-tab-content { display: none; padding: 30px; background-color: #ffffff; }
+  .gpa-tab-content.active { display: block; }
+  .gpa-tab-content h3 { margin-top: 0; color: #2980b9; font-size: 22px; margin-bottom: 10px; }
+
+  .gpa-control-bar { display: flex; justify-content: flex-start; align-items: flex-end; margin-bottom: 16px; }
+  .gpa-count-group label { display: block; font-size: 15px; font-weight: 600; margin-bottom: 8px; color: #2c3e50; }
+  .gpa-count-group input { width: 140px; padding: 10px 14px; border: 1px solid #3498db; border-radius: 8px; font-family: 'Prompt', sans-serif; font-size: 16px; box-sizing: border-box; }
+
+  .gpa-table-wrapper { position: relative; padding-right: 44px; box-sizing: border-box; }
+  .gpa-table-container { border: 1px solid #d6eaf8; border-radius: 8px; background-color: #f8fbfe; }
+  .gpa-table-header { display: flex; align-items: center; background-color: #ebf5fb; padding: 12px 15px; font-weight: 600; color: #1b4f72; font-size: 15px; border-bottom: 1px solid #d6eaf8; text-align: center; border-radius: 8px 8px 0 0; }
+  .gpa-table-row { position: relative; display: flex; align-items: center; padding: 12px 15px; border-bottom: 1px solid #e5e8e8; background-color: #ffffff; }
+  .gpa-table-row:last-child { border-bottom: none; border-radius: 0 0 8px 8px; }
+
+  .col-no { width: 45px; font-weight: 600; color: #5d6d7e; text-align: center; flex-shrink: 0; }
+  .col-title { flex: 2; padding-right: 12px; }
+  .col-grade { flex: 1; padding-right: 12px; }
+  .col-credit { flex: 1; padding-right: 0; }
+
+  .gpa-table-row input, .gpa-table-row select {
+    width: 100%; padding: 10px 12px; border: 1px solid #bdc3c7; border-radius: 8px;
+    font-family: 'Prompt', sans-serif; font-size: 14px; box-sizing: border-box; background-color: #ffffff;
+  }
+  .gpa-table-row input:focus, .gpa-table-row select:focus { border-color: #3498db; outline: none; }
+  input.input-error, select.input-error {
+    border-color: #e74c3c !important; background-color: #fdf2e9 !important; box-shadow: 0 0 5px rgba(231, 76, 60, 0.4) !important;
+  }
+
+  /* ปุ่มกากบาทลบเฉพาะแถว (ปุ่มลอยด้านขวา) */
+  .btn-delete-item {
+    position: absolute; right: -40px; top: 50%; transform: translateY(-50%);
+    width: 32px; height: 32px; border-radius: 50%; border: 1px solid #f5b7b1;
+    background-color: #fdedec; color: #e74c3c; font-size: 15px; font-weight: 600;
+    cursor: pointer; display: inline-flex; align-items: center; justify-content: center;
+    transition: background-color 0.2s, border-color 0.2s, color 0.2s; padding: 0; line-height: 1;
+  }
+  .btn-delete-item:hover {
+    background-color: #fadbd8; color: #c0392b; border-color: #e6b0aa;
+  }
+
+  /* ปุ่มเพิ่มแถวด้านล่างตารางก่อนปุ่มคำนวณ (โทนละมุน ไม่แย่งความเด่นปุ่มคำนวณ) */
+  .btn-add-row-bottom {
+    width: 100%; margin-top: 14px; padding: 12px 16px;
+    background-color: #f4fbf7; color: #219150;
+    border: 1.5px dashed #52be80; border-radius: 8px;
+    cursor: pointer; font-family: 'Prompt', sans-serif; font-size: 15px; font-weight: 600;
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    transition: background-color 0.2s, border-color 0.2s, color 0.2s;
+    box-sizing: border-box;
+  }
+  .btn-add-row-bottom:hover {
+    background-color: #d4efdf; color: #196f3d; border-color: #27ae60;
+  }
+  .btn-add-row-bottom .plus-icon {
+    font-size: 18px; font-weight: 700; line-height: 1;
+  }
+
+  .gpa-btn-calc-main { background-color: #3498db; color: white; border: none; padding: 16px; border-radius: 8px; cursor: pointer; font-family: 'Prompt', sans-serif; font-weight: 600; font-size: 18px; width: 100%; margin-top: 16px; transition: background-color 0.2s; }
+  .gpa-btn-calc-main:hover { background-color: #2980b9; }
+
+  .gpa-guide-box { background-color: #fef9e7; border: 1px solid #f9e79f; border-radius: 8px; padding: 15px 20px; margin-bottom: 25px; }
+  .gpa-guide-box h4 { margin: 0 0 10px 0; color: #e74c3c; font-size: 16px; font-weight: 600; }
+  .gpa-guide-steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; font-size: 13px; color: #000000; }
+  .gpa-step-item { background: #ffffff; padding: 10px 12px; border-radius: 6px; border: 1px solid #f5b041; line-height: 1.4; }
+  .gpa-target-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px 25px; margin-bottom: 25px; }
+  .gpa-input-group label { display: block; font-size: 15px; margin-bottom: 6px; font-weight: 600; color: #2c3e50; }
+  .gpa-input-group input { width: 100%; padding: 12px 15px; border: 1px solid #bdc3c7; border-radius: 8px; font-family: 'Prompt', sans-serif; font-size: 15px; box-sizing: border-box; }
+  .gpa-helper-text { font-size: 12px; color: #7f8c8d; margin-top: 6px; display: block; line-height: 1.4; }
+  .gpa-result-box { margin-top: 25px; padding: 22px; background-color: #e8f4f8; border-left: 6px solid #3498db; border-radius: 8px; font-size: 18px; font-weight: 500; text-align: center; display: none; }
+  .gpa-target-badge { display: inline-block; padding: 8px 18px; border-radius: 20px; font-size: 15px; font-weight: 600; margin-top: 12px; }
+  .badge-easy { background-color: #d4edda; color: #155724; }
+  .badge-medium { background-color: #fff3cd; color: #856404; }
+  .badge-hard { background-color: #ffe8d6; color: #d35400; }
+  .badge-impossible { background-color: #f8d7da; color: #721c24; }
+
+  .target-result-img {
+    display: block;
+    width: 140px;
+    max-width: 45%;
+    height: auto;
+    margin: 12px auto 2px auto;
+    border-radius: 10px;
+    object-fit: contain;
+  }
+
+  .subject-group-box { border: 1px solid #d6eaf8; border-radius: 10px; padding: 18px; margin-bottom: 20px; background-color: #fafbfc; }
+  .subject-group-box h4 { margin: 0 0 12px 0; color: #2c3e50; font-size: 17px; display: flex; justify-content: space-between; align-items: center; }
+  .subject-group-badge { font-size: 14px; background-color: #e8f4f8; color: #2980b9; padding: 4px 12px; border-radius: 15px; font-weight: 500; }
+  .subject-summary-table { width: 100%; border-collapse: collapse; margin-top: 15px; font-size: 14px; background-color: #ffffff; }
+  .subject-summary-table th, .subject-summary-table td { border: 1px solid #d6eaf8; padding: 10px 12px; text-align: center; }
+  .subject-summary-table th { background-color: #ebf5fb; color: #1b4f72; }
+
+  @media screen and (max-width: 768px) {
+    .gpa-widget-wrapper { margin: 15px auto; border-radius: 10px; }
+    .gpa-tab-content { padding: 20px 15px; }
+    .gpa-tab-btn { font-size: 14px; padding: 12px 6px; }
+    .gpa-guide-steps { grid-template-columns: 1fr; gap: 8px; }
+    .gpa-target-grid { grid-template-columns: 1fr; gap: 15px; }
+    .gpa-input-group[style*="grid-column: span 2"] { grid-column: span 1 !important; }
+    .gpa-table-wrapper { padding-right: 36px; }
+    .btn-delete-item { right: -34px; width: 28px; height: 28px; font-size: 14px; }
+  }
+  @media screen and (max-width: 480px) {
+    .gpa-tabs { display: grid; grid-template-columns: 1fr 1fr; }
+    .gpa-tab-btn { padding: 12px 4px; font-size: 13px; border-bottom: 1px solid rgba(0,0,0,0.05); }
+    .gpa-tab-content h3 { font-size: 18px; }
+    .gpa-control-bar { flex-direction: column; align-items: stretch; gap: 12px; }
+    .gpa-count-group input { width: 100%; }
+    .gpa-table-header { font-size: 12px; padding: 10px 4px; }
+    .gpa-table-row { padding: 10px 4px; gap: 3px; }
+    .col-no { width: 22px; font-size: 12px; }
+    .col-title, 
+    .col-grade { padding-right: 3px; }
+    .col-credit { padding-right: 0; }
+    .gpa-table-wrapper { padding-right: 32px; }
+    .btn-delete-item { right: -30px; width: 26px; height: 26px; font-size: 13px; }
+    .col-title input, 
+    .col-grade select, 
+    .col-credit select, 
+    .col-grade input, 
+    .col-credit input { padding: 8px 5px; font-size: 13px; }
+    .subject-group-box h4 { flex-direction: column; align-items: flex-start; gap: 6px; }
+    .gpa-btn-calc-main { font-size: 16px; padding: 14px; }
+    .target-result-img { width: 115px; max-width: 50%; }
+  }
+</style>
+
+<div class="gpa-widget-wrapper" id="gpa-main-wrapper">
+  <div class="gpa-tabs">
+    <button type="button" class="gpa-tab-btn active" onclick="switchGpaTab(event, 'tab-gpa')">คำนวณ GPA (รายเทอม)</button>
+    <button type="button" class="gpa-tab-btn" onclick="switchGpaTab(event, 'tab-gpax')">คำนวณ GPAX (สะสม)</button>
+    <button type="button" class="gpa-tab-btn" onclick="switchGpaTab(event, 'tab-target')">คำนวณเกรดเป้าหมาย</button>
+    <button type="button" class="gpa-tab-btn" onclick="switchGpaTab(event, 'tab-groups')">คำนวณ GPAX 5 กลุ่มสาระ</button>
+  </div>
+
+  <!-- Tab 1: คำนวณ GPA (รายเทอม) -->
+  <div id="tab-gpa" class="gpa-tab-content active">
+    <h3>คำนวณเกรดเฉลี่ยรายเทอม (GPA)</h3>
+    <p style="font-size: 14px; color: #7f8c8d; margin-bottom: 20px;">กรอกรายวิชา พร้อมระบุเกรดและหน่วยกิตแต่ละวิชา เพื่อดูเกรดประจำเทอมนี้</p>
+
+    <div class="gpa-control-bar">
+      <div class="gpa-count-group">
+        <label>จำนวนวิชา</label>
+        <input type="number" id="gpa-rows-count" value="3" min="1" onchange="updateGpaRowsFromInput()">
+      </div>
+    </div>
+
+    <div class="gpa-table-wrapper">
+      <div class="gpa-table-container">
+        <div class="gpa-table-header">
+          <div class="col-no">ลำดับ</div>
+          <div class="col-title">ชื่อวิชา</div>
+          <div class="col-grade">เกรดที่ได้</div>
+          <div class="col-credit">หน่วยกิต</div>
+        </div>
+        <div id="gpa-table-body"></div>
+      </div>
+    </div>
+
+    <button type="button" class="btn-add-row-bottom" onclick="addGpaRow()">
+      <span class="plus-icon">+</span> เพิ่มแถว
+    </button>
+
+    <button type="button" class="gpa-btn-calc-main" onclick="calculateGpa()">คำนวณ</button>
+    <div id="gpa-result" class="gpa-result-box"></div>
+  </div>
+
+  <!-- Tab 2: คำนวณ GPAX (สะสม) -->
+  <div id="tab-gpax" class="gpa-tab-content">
+    <h3>คำนวณเกรดเฉลี่ยสะสม (GPAX)</h3>
+    <p style="font-size: 14px; color: #7f8c8d; margin-bottom: 20px;">กรอกเกรดรวมและหน่วยกิตรวมของแต่ละเทอม เพื่อดู GPAX สะสมทั้งหมด</p>
+
+    <div class="gpa-control-bar">
+      <div class="gpa-count-group">
+        <label>จำนวนเทอม</label>
+        <input type="number" id="gpax-rows-count" value="3" min="1" onchange="updateGpaxRowsFromInput()">
+      </div>
+    </div>
+
+    <div class="gpa-table-wrapper">
+      <div class="gpa-table-container">
+        <div class="gpa-table-header">
+          <div class="col-no">ลำดับ</div>
+          <div class="col-title">ภาคเรียน / ปีการศึกษา</div>
+          <div class="col-grade">เกรดเฉลี่ย (GPA)</div>
+          <div class="col-credit">หน่วยกิตรวม</div>
+        </div>
+        <div id="gpax-table-body"></div>
+      </div>
+    </div>
+
+    <button type="button" class="btn-add-row-bottom" onclick="addGpaxRow()">
+      <span class="plus-icon">+</span> เพิ่มแถว
+    </button>
+
+    <button type="button" class="gpa-btn-calc-main" onclick="calculateGpax()">คำนวณ</button>
+    <div id="gpax-result" class="gpa-result-box"></div>
+  </div>
+
+  <!-- Tab 3: คำนวณเกรดเป้าหมาย -->
+  <div id="tab-target" class="gpa-tab-content">
+    <h3>คำนวณเป้าหมายเกรดที่ต้องการ</h3>
+    <p style="font-size: 14px; color: #7f8c8d; margin-bottom: 20px;">วางแผนการเรียน เพื่อดูว่าในเทอมที่เหลือต้องทำเกรดเฉลี่ยเท่าไหร่จึงจะถึงเป้าหมาย !</p>
+    <div class="gpa-guide-box">
+      <h4>📌 วิธีหาข้อมูลมาใส่ใน 5 ช่องด้านล่าง :</h4>
+      <div class="gpa-guide-steps">
+        <div class="gpa-step-item">1. เกรด & หน่วยกิตเดิม : เปิดดูในใบ ปพ.1 หรือใบแจ้งเกรดสะสมล่าสุด</div>
+        <div class="gpa-step-item">2. เกรดเป้าหมาย : ตั้งเป้าเกรดสะสมตอนเรียนจบที่อยากได้</div>
+        <div class="gpa-step-item">3. หน่วยกิตที่เหลือ : รวมหน่วยกิตของวิชาในเทอมต่อ ๆ ไปที่ยังไม่ได้เรียน</div>
+      </div>
+    </div>
+    <div class="gpa-target-grid">
+      <div class="gpa-input-group"><label>1. เกรดเฉลี่ยสะสมปัจจุบัน (GPAX)</label><input type="number" id="tg-current-gpax" placeholder="เช่น 2.75" step="0.01" oninput="validateInputRealtime(this, 'gpa');"><span class="gpa-helper-text">💡 ดูเกรดสะสมรวมล่าสุดจากใบ ปพ.1</span></div>
+      <div class="gpa-input-group"><label>2. หน่วยกิตรวมที่เรียนผ่านมาแล้ว</label><input type="number" id="tg-current-credit" placeholder="เช่น 45" step="0.5" oninput="validateInputRealtime(this, 'credit');"><span class="gpa-helper-text">💡 ผลรวมหน่วยกิตของเทอมก่อน ๆ ทั้งหมด</span></div>
+      <div class="gpa-input-group"><label>3. เกรดเป้าหมายที่อยากได้</label><input type="number" id="tg-target-gpax" placeholder="เช่น 3.00" step="0.01" oninput="validateInputRealtime(this, 'gpa');"><span class="gpa-helper-text">💡 เกรดรวมตอนเรียนจบที่เราอยากได้</span></div>
+      <div class="gpa-input-group"><label>4. หน่วยกิตรวมของเทอมที่เหลือ</label><input type="number" id="tg-remain-credit" placeholder="เช่น 15" step="0.5" oninput="validateInputRealtime(this, 'credit');"><span class="gpa-helper-text">💡 รวมหน่วยกิตเทอมต่อ ๆ ไป (ประมาณ 12 - 15 ต่อเทอม)</span></div>
+      <div class="gpa-input-group" style="grid-column: span 2;"><label>5. จำนวนเทอมที่เหลือก่อนเรียนจบ</label><input type="number" id="tg-remain-terms" placeholder="เช่น 2" step="1" oninput="validateInputRealtime(this, 'terms');"><span class="gpa-helper-text">💡 ระบุจำนวนเทอมที่ยังไม่ได้เรียน เช่น เหลืออีก 1 เทอม หรือ 2 เทอม</span></div>
+    </div>
+    <button type="button" class="gpa-btn-calc-main" onclick="calculateTarget()">คำนวณ</button>
+    <div id="target-result" class="gpa-result-box"></div>
+  </div>
+
+  <!-- Tab 4: คำนวณ GPAX 5 กลุ่มสาระ -->
+  <div id="tab-groups" class="gpa-tab-content">
+    <h3>คำนวณ GPAX แยก 5 กลุ่มสาระหลัก (สำหรับ TCAS)</h3>
+    <p style="font-size: 14px; color: #7f8c8d; margin-bottom: 20px;">กรอกเกรดรวมและหน่วยกิตรวมของแต่ละกลุ่มสาระวิชา เพื่อเช็กคุณสมบัติขั้นต่ำยื่นเข้ามหาวิทยาลัย</p>
+    <div class="gpa-guide-box">
+      <h4>📌 วิธีหาข้อมูลมาใส่ในแต่ละกลุ่มสาระ :</h4>
+      <div class="gpa-guide-steps">
+        <div class="gpa-step-item">1. ดูในใบ ปพ.1 (แสดงผลการเรียน) : เปิดดูตารางสรุปผลการเรียนด้านหลัง</div>
+        <div class="gpa-step-item">2. นำตัวเลขสรุปมาใส่ : นำเกรดเฉลี่ยสะสมและหน่วยกิตรวมของแต่ละหมวดมาใส่ได้ทันที (ไม่ต้องนั่งบวกวิชาเอง)</div>
+        <div class="gpa-step-item">3. เช็กเกณฑ์ TCAS : ดูว่าเกรดหมวดวิชาของเรา ผ่านเกณฑ์ขั้นต่ำของคณะที่อยากเข้าแล้วหรือยัง</div>
+      </div>
+    </div>
+    <div id="groups-container"></div>
+    <button type="button" class="gpa-btn-calc-main" onclick="calculateGroupsGpax()">คำนวณ</button>
+    <div id="groups-result" class="gpa-result-box"></div>
+  </div>
+</div>
+
+<script>
+  (function() {
+    var STORAGE_KEY = 'gpa_calculator_widget_v7';
+    var MSG_INVALID = '⚠️ พบข้อมูลไม่ถูกต้อง (กรอบสีแดง) ! กรุณาตรวจสอบเกรด (0.00-4.00) และหน่วยกิตอีกครั้งน้า';
+    var MSG_MISSING = '⚠️ กรุณากรอกข้อมูลให้ครบถ้วนทุกช่องน้า !';
+
+    var TARGET_IMAGES = {
+      easy: 'https://www.smartmathpro.com/wp-content/uploads/2026/11/ppan1.webp',       // 🟢 เป็นไปได้มากสุด
+      medium: 'https://www.smartmathpro.com/wp-content/uploads/2026/11/ppan2.webp',     // 🟡 ยังเป็นไปได้
+      hard: 'https://www.smartmathpro.com/wp-content/uploads/2026/11/ppan3.webp',       // 🟠 ต้องไฟท์หนักมาก
+      impossible: 'https://www.smartmathpro.com/wp-content/uploads/2026/11/ppan4.webp', // 🔴 สูงเกิน 4.00
+      reached: 'https://www.smartmathpro.com/wp-content/uploads/2026/11/ppan5.webp'     // 🥳 ถึงเป้าหมายแล้ว
+    };
+
+    var subjectGroups = [
+      { id: 'sci', name: '🧪 กลุ่มสาระฯ วิทยาศาสตร์และเทคโนโลยี' },
+      { id: 'math', name: '📐 กลุ่มสาระฯ คณิตศาสตร์' },
+      { id: 'eng', name: '🗣️ กลุ่มสาระฯ ภาษาต่างประเทศ' },
+      { id: 'thai', name: '📖 กลุ่มสาระฯ ภาษาไทย' },
+      { id: 'social', name: '🌏 กลุ่มสาระฯ สังคมศึกษา ศาสนา และวัฒนธรรม' }
+    ];
+    var creditOptions = ['0.5', '1', '1.5', '2', '2.5', '3', '3.5', '4', '4.5', '5', '5.5', '6'];
+    var validGrades = ['4', '3.5', '3', '2.5', '2', '1.5', '1', '0'];
+    var gradeOptions = [
+      {val: '4', label: '4 (A)'}, {val: '3.5', label: '3.5 (B+)'},
+      {val: '3', label: '3 (B)'}, {val: '2.5', label: '2.5 (C+)'},
+      {val: '2', label: '2 (C)'}, {val: '1.5', label: '1.5 (D+)'},
+      {val: '1', label: '1 (D)'}, {val: '0', label: '0 (F)'}
+    ];
+
+    function buildOptionsHTML(placeholder, list, isObj) {
+      var openOpt = String.fromCharCode(60) + 'option value="';
+      var midOpt = '"' + String.fromCharCode(62);
+      var closeOpt = String.fromCharCode(60) + '/option' + String.fromCharCode(62);
+      var html = openOpt + midOpt + placeholder + closeOpt;
+      for (var i = 0; i !== list.length; i += 1) {
+        var val = isObj ? list[i].val : list[i];
+        var lbl = isObj ? list[i].label : list[i];
+        html += openOpt + val + midOpt + lbl + closeOpt;
+      }
+      return html;
+    }
+
+    var creditHTML = buildOptionsHTML('เลือกหน่วยกิต', creditOptions, false);
+    var gradeHTML = buildOptionsHTML('เลือกเกรด', gradeOptions, true);
+
+    function isPositiveNum(n) {
+      if (isNaN(n)) return false;
+      if (n === 0) return false;
+      return Math.abs(n) === n;
+    }
+
+    function isNonNegativeNum(n) {
+      if (isNaN(n)) return false;
+      return Math.abs(n) === n;
+    }
+
+    function isLessThanOrEqual(a, b) {
+      if (a === b) return true;
+      return Math.abs(b - a) === (b - a);
+    }
+
+    function escapeAttr(str) {
+      if (str === undefined || str === null) return '';
+      var amp = String.fromCharCode(38);
+      var lt = String.fromCharCode(60);
+      var gt = String.fromCharCode(62);
+      return String(str)
+        .split(amp).join(amp + 'amp;')
+        .split('"').join(amp + 'quot;')
+        .split(lt).join(amp + 'lt;')
+        .split(gt).join(amp + 'gt;');
+    }
+
+    window.validateInputRealtime = function(el, type) {
+      if (el.value === '') { el.classList.remove('input-error'); return true; }
+      var val = parseFloat(el.value);
+      var isInvalid = false;
+      if (type === 'gpa') {
+        if (!isNonNegativeNum(val) || !isLessThanOrEqual(val, 4.00)) isInvalid = true;
+      } else if (type === 'credit') {
+        if (!isNonNegativeNum(val)) isInvalid = true;
+      } else if (type === 'terms') {
+        if (!isPositiveNum(val)) isInvalid = true;
+      }
+      if (isInvalid) { el.classList.add('input-error'); return false; }
+      el.classList.remove('input-error');
+      return true;
+    };
+
+    window.clearSelectError = function(el) {
+      if (el.value !== '') el.classList.remove('input-error');
+    };
+
+    window.switchGpaTab = function(evt, tabName) {
+      document.querySelectorAll('.gpa-tab-content').forEach(function(c) { c.classList.remove('active'); });
+      document.querySelectorAll('.gpa-tab-btn').forEach(function(b) { b.classList.remove('active'); });
+      document.getElementById(tabName).classList.add('active');
+      evt.currentTarget.classList.add('active');
+    };
+
+    function refreshRowNumbers(tbodyId, countInputId) {
+      var tbody = document.getElementById(tbodyId);
+      var rows = tbody.children;
+      for (var i = 0; i !== rows.length; i += 1) {
+        var noEl = rows[i].querySelector('.col-no');
+        if (noEl) noEl.innerText = i + 1;
+      }
+      var countInput = document.getElementById(countInputId);
+      if (countInput) countInput.value = rows.length;
+    }
+
+    function createSingleGpaRow(index, data) {
+      data = data || {};
+      var row = document.createElement('div');
+      row.className = 'gpa-table-row gpa-item';
+      row.innerHTML =
+        '<div class="col-no">' + index + '</div>' +
+        '<div class="col-title"><input type="text" class="gpa-title-input" placeholder="ระบุชื่อวิชา" value="' + escapeAttr(data.title) + '"></div>' +
+        '<div class="col-grade"><select class="gpa-grade-input" onchange="clearSelectError(this)">' + gradeHTML + '</select></div>' +
+        '<div class="col-credit"><select class="gpa-credit-input" onchange="clearSelectError(this)">' + creditHTML + '</select></div>' +
+        '<button type="button" class="btn-delete-item" title="ลบแถวนี้" onclick="removeSpecificGpaRow(this)">✕</button>';
+      var gStr = data.grade !== undefined ? String(data.grade) : '';
+      var cStr = data.credit !== undefined ? String(data.credit) : '';
+      if (validGrades.indexOf(gStr) !== -1) row.querySelector('.gpa-grade-input').value = gStr;
+      if (creditOptions.indexOf(cStr) !== -1) row.querySelector('.gpa-credit-input').value = cStr;
+      return row;
+    }
+
+    window.addGpaRow = function(data) {
+      var tbody = document.getElementById('gpa-table-body');
+      var currentCount = tbody.children.length;
+      tbody.appendChild(createSingleGpaRow(currentCount + 1, data || {}));
+      document.getElementById('gpa-rows-count').value = currentCount + 1;
+    };
+
+    window.removeSpecificGpaRow = function(btn) {
+      var tbody = document.getElementById('gpa-table-body');
+      if (tbody.children.length === 1) {
+        alert('⚠️ ต้องมีรายการอย่างน้อย 1 แถวน้า !');
+        return;
+      }
+      var row = btn.closest('.gpa-table-row');
+      if (row) {
+        tbody.removeChild(row);
+        refreshRowNumbers('gpa-table-body', 'gpa-rows-count');
+      }
+    };
+
+    window.updateGpaRowsFromInput = function() {
+      var tbody = document.getElementById('gpa-table-body');
+      var targetCount = parseInt(document.getElementById('gpa-rows-count').value, 10);
+      if (!isPositiveNum(targetCount)) targetCount = 1;
+      document.getElementById('gpa-rows-count').value = targetCount;
+      var currentCount = tbody.children.length;
+      if (isLessThanOrEqual(currentCount + 1, targetCount)) {
+        for (var i = currentCount + 1; i !== targetCount + 1; i += 1) tbody.appendChild(createSingleGpaRow(i));
+      } else if (isLessThanOrEqual(targetCount + 1, currentCount)) {
+        for (var j = currentCount; j !== targetCount; j -= 1) tbody.removeChild(tbody.lastElementChild);
+      }
+    };
+
+    window.calculateGpa = function() {
+      var items = document.querySelectorAll('#gpa-table-body .gpa-item');
+      var totalCredit = 0, totalPoint = 0, hasData = false, isIncomplete = false;
+      items.forEach(function(item) {
+        var titleVal = item.querySelector('.gpa-title-input').value.trim();
+        var gradeEl = item.querySelector('.gpa-grade-input');
+        var creditEl = item.querySelector('.gpa-credit-input');
+        gradeEl.classList.remove('input-error');
+        creditEl.classList.remove('input-error');
+        var gVal = gradeEl.value;
+        var cVal = creditEl.value;
+        if (titleVal === '' && gVal === '' && cVal === '') return;
+        if (gVal === '' || cVal === '') {
+          if (gVal === '') gradeEl.classList.add('input-error');
+          if (cVal === '') creditEl.classList.add('input-error');
+          isIncomplete = true;
+          return;
+        }
+        var credit = parseFloat(cVal);
+        var grade = parseFloat(gVal);
+        if (!isNaN(credit) && !isNaN(grade)) {
+          hasData = true;
+          totalCredit += credit;
+          totalPoint += (credit * grade);
+        }
+      });
+      if (isIncomplete) return alert('⚠️ กรุณาเลือก "เกรดที่ได้" และ "หน่วยกิต" ให้ครบทุกวิชาที่ต้องการคำนวณน้า !');
+      if (!hasData || !isPositiveNum(totalCredit)) return alert(MSG_MISSING);
+      var gpa = (totalPoint / totalCredit).toFixed(2);
+      var resultBox = document.getElementById('gpa-result');
+      resultBox.innerHTML = 'ผลลัพธ์ GPA : <span style="color:#2980b9; font-size:28px; font-weight:600;">' + gpa + '</span><br><span style="font-size:15px; font-weight:400; color:#5d6d7e;">หน่วยกิตรวมในเทอมนี้ : ' + totalCredit + ' หน่วยกิต</span>';
+      resultBox.style.display = 'block';
+    };
+
+    function createSingleGpaxRow(index, data) {
+      data = data || {};
+      var row = document.createElement('div');
+      row.className = 'gpa-table-row gpax-item';
+      row.innerHTML =
+        '<div class="col-no">' + index + '</div>' +
+        '<div class="col-title"><input type="text" class="gpax-title-input" placeholder="ระบุเทอม / ปีการศึกษา" value="' + escapeAttr(data.title) + '"></div>' +
+        '<div class="col-grade"><input type="number" class="gpax-grade-input" placeholder="0.00 - 4.00" step="0.01" value="' + escapeAttr(data.grade) + '" oninput="validateInputRealtime(this, \'gpa\');"></div>' +
+        '<div class="col-credit"><input type="number" class="gpax-credit-input" placeholder="เช่น 15" step="0.5" value="' + escapeAttr(data.credit) + '" oninput="validateInputRealtime(this, \'credit\');"></div>' +
+        '<button type="button" class="btn-delete-item" title="ลบแถวนี้" onclick="removeSpecificGpaxRow(this)">✕</button>';
+      return row;
+    }
+
+    window.addGpaxRow = function(data) {
+      var tbody = document.getElementById('gpax-table-body');
+      var currentCount = tbody.children.length;
+      tbody.appendChild(createSingleGpaxRow(currentCount + 1, data || {}));
+      document.getElementById('gpax-rows-count').value = currentCount + 1;
+    };
+
+    window.removeSpecificGpaxRow = function(btn) {
+      var tbody = document.getElementById('gpax-table-body');
+      if (tbody.children.length === 1) {
+        alert('⚠️ ต้องมีรายการอย่างน้อย 1 แถวน้า !');
+        return;
+      }
+      var row = btn.closest('.gpa-table-row');
+      if (row) {
+        tbody.removeChild(row);
+        refreshRowNumbers('gpax-table-body', 'gpax-rows-count');
+      }
+    };
+
+    window.updateGpaxRowsFromInput = function() {
+      var tbody = document.getElementById('gpax-table-body');
+      var targetCount = parseInt(document.getElementById('gpax-rows-count').value, 10);
+      if (!isPositiveNum(targetCount)) targetCount = 1;
+      document.getElementById('gpax-rows-count').value = targetCount;
+      var currentCount = tbody.children.length;
+      if (isLessThanOrEqual(currentCount + 1, targetCount)) {
+        for (var i = currentCount + 1; i !== targetCount + 1; i += 1) tbody.appendChild(createSingleGpaxRow(i));
+      } else if (isLessThanOrEqual(targetCount + 1, currentCount)) {
+        for (var j = currentCount; j !== targetCount; j -= 1) tbody.removeChild(tbody.lastElementChild);
+      }
+    };
+
+    window.calculateGpax = function() {
+      var items = document.querySelectorAll('#gpax-table-body .gpax-item');
+      var totalCredit = 0, totalPoint = 0, hasData = false, isInvalid = false, isPairMissing = false;
+      items.forEach(function(item) {
+        var creditEl = item.querySelector('.gpax-credit-input');
+        var gradeEl = item.querySelector('.gpax-grade-input');
+        var cVal = creditEl.value.trim();
+        var gVal = gradeEl.value.trim();
+        if (cVal === '' && gVal === '') return;
+        if (cVal === '' || gVal === '') { isPairMissing = true; return; }
+        if (!validateInputRealtime(gradeEl, 'gpa') || !validateInputRealtime(creditEl, 'credit')) { isInvalid = true; return; }
+        var credit = parseFloat(cVal);
+        var grade = parseFloat(gVal);
+        if (isPositiveNum(credit) && isNonNegativeNum(grade)) {
+          hasData = true;
+          totalCredit += credit;
+          totalPoint += (credit * grade);
+        }
+      });
+      if (isInvalid) return alert(MSG_INVALID);
+      if (isPairMissing) return alert('⚠️ กรุณากรอกข้อมูล "เกรดเฉลี่ย" และ "หน่วยกิต" ให้ครบในแถวที่ต้องการคำนวณน้า !');
+      if (!hasData) return alert(MSG_MISSING);
+      var gpax = (totalPoint / totalCredit).toFixed(2);
+      var resultBox = document.getElementById('gpax-result');
+      resultBox.innerHTML = 'ผลลัพธ์ GPAX สะสม : <span style="color:#2980b9; font-size:28px; font-weight:600;">' + gpax + '</span><br><span style="font-size:15px; font-weight:400; color:#5d6d7e;">หน่วยกิตสะสมรวมทั้งหมด : ' + totalCredit + ' หน่วยกิต</span>';
+      resultBox.style.display = 'block';
+    };
+
+    window.calculateTarget = function() {
+      var curGpaxEl = document.getElementById('tg-current-gpax');
+      var curCreditEl = document.getElementById('tg-current-credit');
+      var tarGpaxEl = document.getElementById('tg-target-gpax');
+      var remCreditEl = document.getElementById('tg-remain-credit');
+      var remTermsEl = document.getElementById('tg-remain-terms');
+      var v1 = validateInputRealtime(curGpaxEl, 'gpa');
+      var v2 = validateInputRealtime(curCreditEl, 'credit');
+      var v3 = validateInputRealtime(tarGpaxEl, 'gpa');
+      var v4 = validateInputRealtime(remCreditEl, 'credit');
+      var v5 = validateInputRealtime(remTermsEl, 'terms');
+      if (!v1 || !v2 || !v3 || !v4 || !v5) return alert(MSG_INVALID);
+      if (curGpaxEl.value === '' || curCreditEl.value === '' || tarGpaxEl.value === '' || remCreditEl.value === '' || remTermsEl.value === '') return alert(MSG_MISSING);
+      var curGpax = parseFloat(curGpaxEl.value);
+      var curCredit = parseFloat(curCreditEl.value);
+      var tarGpax = parseFloat(tarGpaxEl.value);
+      var remCredit = parseFloat(remCreditEl.value);
+      var remTerms = parseFloat(remTermsEl.value);
+      if (!isPositiveNum(remCredit)) return alert('⚠️ หน่วยกิตรวมของเทอมที่เหลือต้องมากกว่า 0 น้า !');
+      var totalCreditRequired = curCredit + remCredit;
+      var requiredGradePoint = (tarGpax * totalCreditRequired) - (curGpax * curCredit);
+      var requiredGpa = parseFloat((requiredGradePoint / remCredit).toFixed(2));
+      var resultBox = document.getElementById('target-result');
+      resultBox.style.display = 'block';
+      var termLabelText = isLessThanOrEqual(2, remTerms) ? 'เฉลี่ยเทอมละประมาณ' : 'ในเทอมสุดท้าย';
+      if (!isLessThanOrEqual(requiredGpa, 4.00)) {
+        resultBox.innerHTML = 'น้องต้องทำเกรดเฉลี่ยในอีก <b>' + remTerms + '</b> เทอมที่เหลือ ' + termLabelText + '<br><span style="font-size:34px;font-weight:600;color:#e74c3c;">' + requiredGpa.toFixed(2) + '</span><br><span class="gpa-target-badge badge-impossible">🔴 เกรดเฉลี่ยสูงเกิน 4.00 แนะนำให้ลดเป้าหมายลงมา</span><img src="' + TARGET_IMAGES.impossible + '" alt="พี่ปั้นแนะนำลดเป้าหมาย" class="target-result-img">';
+      } else if (!isPositiveNum(requiredGpa)) {
+        resultBox.innerHTML = '<div style="color:#27ae60; font-weight:600; font-size:22px;">🎉 ยินดีด้วย ! เกรดถึงเป้าหมายแล้ว</div><span class="gpa-target-badge badge-easy" style="margin-top:15px;">🥳 เกรดถึงเป้าหมายแล้ว ยินดีด้วยน้า !</span><img src="' + TARGET_IMAGES.reached + '" alt="พี่ปั้นยินดีด้วย" class="target-result-img">';
+      } else if (isLessThanOrEqual(requiredGpa, 3.00)) {
+        resultBox.innerHTML = 'น้องต้องทำเกรดเฉลี่ยในอีก <b>' + remTerms + '</b> เทอมที่เหลือ ' + termLabelText + '<br><span style="font-size:34px;font-weight:600;color:#2980b9;">' + requiredGpa.toFixed(2) + '</span><br><span class="gpa-target-badge badge-easy">🟢 เป็นไปได้มากสุด ขอให้ตั้งใจสม่ำเสมอนะ !</span><img src="' + TARGET_IMAGES.easy + '" alt="พี่ปั้นให้กำลังใจ" class="target-result-img">';
+      } else if (isLessThanOrEqual(requiredGpa, 3.75)) {
+        resultBox.innerHTML = 'น้องต้องทำเกรดเฉลี่ยในอีก <b>' + remTerms + '</b> เทอมที่เหลือ ' + termLabelText + '<br><span style="font-size:34px;font-weight:600;color:#2980b9;">' + requiredGpa.toFixed(2) + '</span><br><span class="gpa-target-badge badge-medium">🟡 ยังเป็นไปได้ ถ้าฮึบสู้ตอนนี้และเต็มที่ทุกวิชา !</span><img src="' + TARGET_IMAGES.medium + '" alt="พี่ปั้นชวนฮึบสู้" class="target-result-img">';
+      } else {
+        resultBox.innerHTML = 'น้องต้องทำเกรดเฉลี่ยในอีก <b>' + remTerms + '</b> เทอมที่เหลือ ' + termLabelText + '<br><span style="font-size:34px;font-weight:600;color:#2980b9;">' + requiredGpa.toFixed(2) + '</span><br><span class="gpa-target-badge badge-hard">🟠 เป็นไปได้นะแต่ต้องไฟท์หนักมาก ! ต้องได้เกรด 4 เกือบทุกวิชา</span><img src="' + TARGET_IMAGES.hard + '" alt="พี่ปั้นชวนไฟท์หนัก" class="target-result-img">';
+      }
+    };
+
+    function initGroupsTab() {
+      var container = document.getElementById('groups-container');
+      container.innerHTML = '';
+      subjectGroups.forEach(function(group) {
+        var box = document.createElement('div');
+        box.className = 'subject-group-box';
+        box.innerHTML =
+          '<h4><span>' + group.name + '</span><span class="subject-group-badge" id="badge-gpa-' + group.id + '">GPA: -</span></h4>' +
+          '<div class="gpa-target-grid" style="margin-bottom: 0;">' +
+            '<div class="gpa-input-group"><label style="font-size: 14px;">เกรดเฉลี่ยสะสมในกลุ่มสาระนี้ (GPA)</label><input type="number" id="group-gpa-' + group.id + '" placeholder="เช่น 3.50" step="0.01" oninput="validateInputRealtime(this,\'gpa\');calculateSingleGroup(\'' + group.id + '\')"><span class="gpa-helper-text">💡 ดูเกรดสะสมหมวดนี้ได้ที่ใบ ปพ.1 ด้านหลัง</span></div>' +
+            '<div class="gpa-input-group"><label style="font-size: 14px;">หน่วยกิตรวมในกลุ่มสาระนี้</label><input type="number" id="group-credit-' + group.id + '" placeholder="เช่น 12.0" step="0.5" oninput="validateInputRealtime(this,\'credit\');calculateSingleGroup(\'' + group.id + '\')"><span class="gpa-helper-text">💡 ดูผลรวมหน่วยกิตหมวดนี้จากใบ ปพ.1 ด้านหลัง</span></div>' +
+          '</div>';
+        container.appendChild(box);
+      });
+    }
+
+    window.calculateSingleGroup = function(groupId) {
+      var gpaEl = document.getElementById('group-gpa-' + groupId);
+      var gpaVal = parseFloat(gpaEl.value);
+      var badge = document.getElementById('badge-gpa-' + groupId);
+      if (!isNaN(gpaVal) && validateInputRealtime(gpaEl, 'gpa')) {
+        badge.innerText = 'GPA: ' + gpaVal.toFixed(2);
+      } else {
+        badge.innerText = 'GPA: -';
+      }
+    };
+
+    window.calculateGroupsGpax = function() {
+      var totalCredit = 0, totalPoint = 0, hasData = false, isInvalid = false, isPairMissing = false, summaryRowsHTML = '';
+      subjectGroups.forEach(function(group) {
+        var gpaEl = document.getElementById('group-gpa-' + group.id);
+        var creditEl = document.getElementById('group-credit-' + group.id);
+        var gVal = gpaEl.value.trim();
+        var cVal = creditEl.value.trim();
+        if (gVal === '' && cVal === '') return;
+        if (gVal === '' || cVal === '') { isPairMissing = true; return; }
+        if (!validateInputRealtime(gpaEl, 'gpa') || !validateInputRealtime(creditEl, 'credit')) { isInvalid = true; return; }
+        var gpa = parseFloat(gVal);
+        var credit = parseFloat(cVal);
+        if (isNonNegativeNum(gpa) && isPositiveNum(credit)) {
+          hasData = true;
+          totalCredit += credit;
+          totalPoint += (gpa * credit);
+          summaryRowsHTML += '<tr><td style="text-align:left;">' + group.name + '</td><td><b>' + gpa.toFixed(2) + '</b></td><td>' + credit + '</td></tr>';
+        }
+      });
+      if (isInvalid) return alert(MSG_INVALID);
+      if (isPairMissing) return alert('⚠️ กรุณากรอก "เกรดเฉลี่ย" และ "หน่วยกิต" ให้ครบทั้งคู่ในกลุ่มสาระที่ต้องการคำนวณน้า !');
+      if (!hasData) return alert(MSG_MISSING);
+      var overallGpax = (totalPoint / totalCredit).toFixed(2);
+      var resultBox = document.getElementById('groups-result');
+      resultBox.innerHTML =
+        'ผลลัพธ์ GPAX เฉลี่ย 5 กลุ่มสาระ : <span style="color:#2980b9; font-size:28px; font-weight:600;">' + overallGpax + '</span><br>' +
+        '<span style="font-size:15px; font-weight:400; color:#5d6d7e;">หน่วยกิตรวมทั้ง 5 กลุ่มสาระ : ' + totalCredit + ' หน่วยกิต</span>' +
+        '<table class="subject-summary-table">' +
+          '<thead><tr><th>กลุ่มสาระการเรียนรู้</th><th>GPA</th><th>หน่วยกิต</th></tr></thead>' +
+          '<tbody>' + summaryRowsHTML + '</tbody>' +
+        '</table>';
+      resultBox.style.display = 'block';
+    };
+
+    window.saveDataToLocalStorage = function() {};
+
+    function resetAllFormData() {
+      try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
+      if (!document.getElementById('gpa-table-body')) return;
+      initGroupsTab();
+
+      var gpaBody = document.getElementById('gpa-table-body');
+      var gpaxBody = document.getElementById('gpax-table-body');
+      gpaBody.innerHTML = '';
+      gpaxBody.innerHTML = '';
+
+      for (var i = 1; i !== 4; i += 1) {
+        gpaBody.appendChild(createSingleGpaRow(i));
+        gpaxBody.appendChild(createSingleGpaxRow(i));
+      }
+
+      document.getElementById('gpa-rows-count').value = 3;
+      document.getElementById('gpax-rows-count').value = 3;
+
+      ['tg-current-gpax', 'tg-current-credit', 'tg-target-gpax', 'tg-remain-credit', 'tg-remain-terms'].forEach(function(id) {
+        var el = document.getElementById(id);
+        if (el) {
+          el.value = '';
+          el.classList.remove('input-error');
+        }
+      });
+
+      ['gpa-result', 'gpax-result', 'target-result', 'groups-result'].forEach(function(id) {
+        var box = document.getElementById(id);
+        if (box) {
+          box.innerHTML = '';
+          box.style.display = 'none';
+        }
+      });
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', resetAllFormData);
+    } else {
+      resetAllFormData();
+    }
+    window.addEventListener('pageshow', function(evt) {
+      if (evt.persisted) resetAllFormData();
+    });
+  })();
+</script>
